@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Pruebas del motor de cálculo</title>
+<style>body{font:16px/1.5 system-ui;margin:24px;max-width:1000px}td,th{padding:4px 12px;text-align:left;border-bottom:1px solid #ddd}.mal{background:#fdd}</style></head>
+<body><h1>Pruebas del motor de cálculo</h1><p id="res"></p><table id="t"><tr><th>Prueba</th><th>Esperado</th><th>Obtenido</th><th></th></tr></table>
+<script src="src/01_calculos.js"></script>
+<script>
+const filas = [];
+const cerca = (txt, esp, obt, tol) => filas.push([txt, esp, obt, Math.abs(obt - esp) <= Math.abs(esp) * tol]);
+const cumple = (txt, cond, obt) => filas.push([txt, 'verdadero', obt, !!cond]);
+const B = Calc.BASE, con = o => ({ ...B, ...o });
+
+// 1. Cañerías contra valores de tabla API (redondeados como en las tablas)
+cerca('Estallido 5½" 23 lb/pie P110', 14520, Calc.estallidoAPI(110000, 5.5, 0.415), 0.002);
+cerca('Colapso 5½" 23 lb/pie P110', 14540, Calc.colapsoAPI(110000, 5.5, 0.415).psi, 0.002);
+cerca('Tracción 5½" 23 lb/pie P110', 729000, Calc.traccionAPI(110000, 5.5, 0.415), 0.002);
+cerca('Colapso 5½" 20 lb/pie P110', 11100, Calc.colapsoAPI(110000, 5.5, 0.361).psi, 0.005);
+cerca('Estallido 9⅝" 47 lb/pie P110', 9440, Calc.estallidoAPI(110000, 9.625, 0.472), 0.002);
+cerca('Colapso 9⅝" 47 lb/pie P110', 5300, Calc.colapsoAPI(110000, 9.625, 0.472).psi, 0.005);
+cerca('Colapso 9⅝" 47 lb/pie L80', 4750, Calc.colapsoAPI(80000, 9.625, 0.472).psi, 0.005);
+cerca('Estallido 13⅜" 54,5 lb/pie K55', 2730, Calc.estallidoAPI(55000, 13.375, 0.380), 0.003);
+cerca('Colapso 13⅜" 54,5 lb/pie K55', 1130, Calc.colapsoAPI(55000, 13.375, 0.380).psi, 0.005);
+
+// 2. Trayectoria a mano: radio de 10°/30 m = 171,9 m; arco = 270 m
+const t = Calc.trayectoria(B);
+cerca('Radio de curva', 171.887, t.radio, 1e-4);
+cerca('Largo del arco', 270, t.arco, 1e-6);
+cerca('Profundidad total', (3042 - 171.887) + 270 + 2500, t.md, 1e-5);
+
+// 3. Presiones a mano
+cerca('1.000 m de agua dulce', 1422, Calc.psiDe(1, 1000), 0.001);
+const f = Calc.fractura(B);
+cerca('Potencia = presión × caudal / 40,8', f.presion * 80 / 40.8, f.hhp, 1e-9);
+cerca('Minutos de bombeo por etapa (volumen / caudal)', (1500 + 250 / 2.65) / (80 * 0.158987), f.minutos, 0.001);
+cerca('Balance PKN: volumen de un ala', 1500 / 8 / 2 * 0.2, f.xf * f.altura * 0.628 * f.ancho, 0.001);
+
+// 4. Producción: la acumulada cerrada contra una suma numérica día por día
+for (const caso of [con({}), con({ caida: 75 }), con({ caida: 55, lateral: 4000 })]) {
+  const p = Calc.produccion(caso); let s = 0;
+  for (let k = 0; k < 30 * 365.25; k++) s += p.q((k + 0.5) / 365.25);
+  cerca(`Acumulada a 30 años, caída ${caso.caida} %`, s, p.eur, 0.001);
+  cerca(`Caída del primer año, ${caso.caida} %`, caso.caida / 100, 1 - p.q(1) / p.q(0), 1e-6);
+}
+
+// 5. Contra lo publicado
+const p = Calc.produccion(B), T = Calc.tiempos(B), E = Calc.economia(B);
+cumple('Presión de fractura en boca de pozo por encima de 10.000 psi', f.presion > 10000 && f.presion < 13000, f.presion);
+cumple('Arena por pozo entre 10.000 y 15.000 t', f.arenaPozo >= 10000 && f.arenaPozo <= 15000, f.arenaPozo);
+cerca('Petróleo final: 115.000 bbl cada 1.000 pies (Enverus)', 115000, p.eurPorPie, 0.1);
+cerca('Primer año: 127.000 bbl con 1.338 m, llevado a 2.500 m', 127000 * 2500 / 1338, p.primerAnio, 0.1);
+cumple('Metros por día entre 272 (media 2023) y 552 (récord)', T.metrosDia > 272 && T.metrosDia < 552, T.metrosDia);
+cumple('Costo entre 1.000 y 1.700 USD por pie de rama', E.usdPie > 1000 && E.usdPie < 1700, E.usdPie);
+cumple('Factor de recuperación entre 4 y 12 %', p.fr > 0.04 && p.fr < 0.12, p.fr);
+
+// 6. Coherencia: el diseño base cumple y los cambios van para el lado lógico
+for (const c of Calc.canerias(B)) for (const k of ['estallido', 'colapso', 'traccion']) cumple(`${c.nombre}: ${k} con margen`, c[k].fs >= c[k].min, c[k].fs);
+for (const v of Calc.ventana(B).tramos) cumple(`Ventana de lodo, tramo ${v.id}`, v.holgura > 0, v.holgura);
+cumple('Más caudal sube la presión', Calc.fractura(con({ caudal: 100 })).presion > f.presion, Calc.fractura(con({ caudal: 100 })).presion);
+cumple('Más reductor baja la presión', Calc.fractura(con({ reduccion: 80 })).presion < f.presion, Calc.fractura(con({ reduccion: 80 })).presion);
+cumple('Ramas más juntas dan menos por pozo', Calc.produccion(con({ separacion: 200 })).eur < p.eur, Calc.produccion(con({ separacion: 200 })).eur);
+
+// 7. Ninguna combinación extrema devuelve valores rotos
+let rotos = 0, probados = 0;
+const numeros = o => Object.values(o).forEach(v => { if (typeof v === 'number') { if (!Number.isFinite(v)) rotos++; } else if (v && typeof v === 'object') numeros(v); });
+for (const base of [2800, 3300]) for (const lateral of [1500, 5000]) for (const etapa of [45, 100]) for (const clusters of [4, 14]) for (const caudal of [60, 110]) for (const libraje of [20, 23, 26]) for (const nivel of ['cocina', 'organico']) {
+  numeros(Calc.todo(con({ base, lateral, etapa, clusters, caudal, libraje, nivel }))); probados++;
+}
+cumple(`${probados} combinaciones extremas sin valores rotos`, rotos === 0, rotos);
+
+const ok = filas.filter(x => x[3]).length;
+document.getElementById('res').textContent = `${ok} de ${filas.length} pruebas bien`;
+const nf = v => typeof v === 'number' ? v.toLocaleString('es-AR', { maximumFractionDigits: 3 }) : v;
+document.getElementById('t').insertAdjacentHTML('beforeend', filas.map(x => `<tr class="${x[3] ? '' : 'mal'}"><td>${x[0]}</td><td>${nf(x[1])}</td><td>${nf(x[2])}</td><td>${x[3] ? 'bien' : 'MAL'}</td></tr>`).join(''));
+</script></body></html>
