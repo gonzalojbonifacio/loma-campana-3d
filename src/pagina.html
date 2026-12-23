@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loma Campana en 3D</title>
+<meta property="og:title" content="Loma Campana en 3D">
+<meta property="og:description" content="Cómo se saca petróleo de Vaca Muerta, paso a paso, en 3D. Simulación de estudio.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://gonzalojbonifacio.github.io/loma-campana-3d/portada.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="628">
+<meta property="og:url" content="https://gonzalojbonifacio.github.io/loma-campana-3d/">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<header>
+  <h1>Loma Campana, paso a paso</h1>
+  <div id="mundos" role="group" aria-label="Lugar desde donde mirar"></div>
+  <button id="bfuentes" class="liso">Fuentes</button>
+</header>
+<nav id="pasos" aria-label="Pasos del proyecto"></nav>
+<main id="escena">
+  <canvas id="lienzo" tabindex="0" aria-label="Escena 3D. Arrastrá para girar, usá la rueda para acercarte y tocá un objeto para ver su ficha."></canvas>
+  <div id="rotulos"></div>
+  <div id="vistas" role="group" aria-label="Vistas de cámara"></div>
+  <div id="extras">
+    <label id="xrayos" hidden>Transparencia de la roca <input type="range" id="rayos" min="0" max="0.92" step="0.02" value="0"></label>
+    <label id="xdesp" hidden>Separar las partes <input type="range" id="despiece" min="0" max="1" step="0.01" value="0"></label>
+    <select id="selpieza" aria-label="Elegir pieza" hidden></select>
+    <button id="bgira" hidden aria-pressed="true">Girar</button>
+    <button id="bseguir" hidden aria-pressed="true">Seguir la herramienta</button>
+    <button id="bnoche" hidden aria-pressed="false">Noche</button>
+    <button id="brotulos" aria-pressed="true">Nombres</button>
+    <button id="blimpio" aria-pressed="false">Pantalla completa</button>
+  </div>
+  <p id="ayuda">Arrastrá para girar, rueda para acercarte, botón derecho para moverte. Tocá cualquier objeto para saber qué es.</p>
+  <div id="carga"><p><b>Armando la locación</b><span id="cargatxt">Cargando el motor 3D</span></p></div>
+</main>
+<aside id="panel">
+  <div id="ficha" hidden></div>
+  <div id="contenido">
+    <p id="fase"></p><h2 id="titulo"></h2>
+    <div id="solapas" role="tablist"><button role="tab" data-t="hacer" aria-selected="true">Qué se hace</button><button role="tab" data-t="materiales" aria-selected="false">Materiales</button><button role="tab" data-t="calculos" aria-selected="false">Cálculos</button></div>
+    <div id="cuerpo"></div>
+  </div>
+</aside>
+<footer>
+  <button id="bant" aria-label="Paso anterior">Anterior</button>
+  <button id="bplay" class="fuerte">Pausar</button>
+  <div id="linea"><input type="range" id="avance" min="0" max="1" step="0.001" value="0" aria-label="Avance del paso"><div id="marcas"></div><p id="ahora" aria-live="polite"></p></div>
+  <label id="solo"><input type="checkbox" id="continuo"> Seguir solo</label>
+  <button id="bsig" class="fuerte">Siguiente</button>
+</footer>
+<dialog id="fuentes"><form method="dialog"><button class="fuerte">Cerrar</button></form><div id="fuentescuerpo"></div></dialog>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<script>
+if (self !== top) document.documentElement.classList.add('marco');
+window.addEventListener('error', e => { const t = document.getElementById('cargatxt'); if (t && !window.listo) t.textContent = e.message ? 'No se pudo dibujar el 3D en este navegador. Detalle: ' + e.message : 'No se pudo cargar el 3D. Revisá la conexión a internet y volvé a abrir la página.'; }, true);
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+/*JS*/
+</script>
+</body>
+</html>
